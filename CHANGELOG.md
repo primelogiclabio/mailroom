@@ -5,6 +5,12 @@ All notable changes to mailroom are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A guide for application developers, [`docs/guide.md`](docs/guide.md): choosing the Java set and the jars, a first
+  email through Mailpit, the SMTP2GO and SMTP transports, configuration keys, routing and failover, results and
+  errors, async sending, logging, metrics and tests, with examples checked against 0.1.0 on Java 8 and Java 21.
+
 ## [0.1.0] - 2026-11-29
 
 ### Changed
