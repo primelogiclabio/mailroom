@@ -41,7 +41,7 @@ Provider modules live in their own repos, for example
 
 > **New to mailroom?** [The guide](docs/guide.md) walks through everything an app needs: which jars, a first email
 > through Mailpit, SMTP2GO and SMTP, configuration, failover, errors, async sending, logging and tests, with examples
-> that compile against 0.1.0.
+> that compile against the current releases.
 
 Build an `Email`, then send it through a `Mailroom` that knows your transports:
 
