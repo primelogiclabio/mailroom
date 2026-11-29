@@ -66,7 +66,7 @@
 
     <properties>
         <!-- The 2.x line: Jackson 3 needs Java 17. 2.21 is an LTS line. -->
-        <jackson.version>2.21.8</jackson.version>
+        <jackson.version>2.23.0</jackson.version>
         <build-helper.version>3.8.0</build-helper.version>
         <dependency-plugin.version>3.11.0</dependency-plugin.version>
     </properties>
