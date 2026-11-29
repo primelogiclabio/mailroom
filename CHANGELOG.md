@@ -5,6 +5,8 @@ All notable changes to mailroom are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-29
+
 ### Changed
 
 - The Java 8 modules are now the Java 8 set: `mailroom-core-java8`, `mailroom-http-java8`, `mailroom-test-java8` and
@@ -103,4 +105,5 @@ All notable changes to mailroom are listed here. The format follows
   `FINE` on `sun.net.www.protocol.http.HttpURLConnection`, so the engine sets that logger to `INFO` while its level is
   inherited, and logs one `WARNING` if the application set it to `FINE` or below itself.
 
-[Unreleased]: https://github.com/primelogiclabio/mailroom/commits/main
+[Unreleased]: https://github.com/primelogiclabio/mailroom/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/primelogiclabio/mailroom/tree/v0.1.0

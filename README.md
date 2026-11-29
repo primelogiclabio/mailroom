@@ -7,11 +7,12 @@ is a separate module with its own releases, found at runtime with `java.util.Ser
 providers at once, route messages between them and fail over when one is down. Adding a provider never needs a new
 release of the core.
 
-> **Status:** early development, no release yet. The Java 8 set works: `mailroom-core-java8`, `mailroom-test-java8`,
-> `mailroom-http-java8` (HTTP engine, JSON, error mapping) and `mailroom-tck-java8` (contract tests and stub server).
-> The Java 21 set, under the unsuffixed names (`mailroom-core`, `mailroom-test`, `mailroom-http`, `mailroom-tck`),
-> works too, and the first transports are being built in their own repos.
-> Snapshots are published from `main`.
+> **Status:** 0.1.0 is released: the Java 21 set (`mailroom-core`, `mailroom-test`, `mailroom-http`,
+> `mailroom-tck`) and the Java 8 set (`mailroom-core-java8`, `mailroom-test-java8`, `mailroom-http-java8`,
+> `mailroom-tck-java8`). The first transports,
+> [mailroom-smtp2go](https://github.com/primelogiclabio/mailroom-smtp2go) and
+> [mailroom-smtp](https://github.com/primelogiclabio/mailroom-smtp), are released with it. Snapshots of the next
+> version are published from `main`.
 
 ## Modules
 
@@ -115,9 +116,10 @@ Mailroom fromProps = Mailroom.fromProperties(properties, listener);
 Events are `onSkip`, `onAttempt`, `onSuccess` and `onFailure`, called in order on the sending thread, so keep
 listeners quick and thread-safe. An exception from a listener is logged and never changes the send.
 
-## Getting the snapshots
+## Getting the artifacts
 
-Artifacts are published to `https://repo.primelogiclab.io`, which can be read without signing in. Add:
+Artifacts are published to `https://repo.primelogiclab.io`, which can be read without signing in: releases to
+`releases`, and snapshots of `main` to `snapshots`. Add:
 
 ```xml
 <repositories>
@@ -135,7 +137,8 @@ Artifacts are published to `https://repo.primelogiclab.io`, which can be read wi
 </repositories>
 ```
 
-Coordinates: groupId `io.primelogiclab.mailroom`, artifactIds as above, version `0.1.0-SNAPSHOT`.
+Coordinates: groupId `io.primelogiclab.mailroom`, artifactIds as above, version `0.1.0`. Only the `releases`
+repository is needed for a release.
 
 ## Building
 
