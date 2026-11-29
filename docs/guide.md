@@ -1,6 +1,6 @@
 # Sending email with mailroom
 
-*Guide · mailroom 0.1.0 · Java 8 and Java 21+ · Updated 29 November 2026*
+*Guide · mailroom 0.1.0, mailroom-smtp 0.2.0 · Java 8 and Java 21+ · Updated 29 November 2026*
 
 This guide is for Java developers adding mailroom to an app. It covers picking the jars for your Java version, sending
 through SMTP2GO or any SMTP server, failing over between them, and testing all of it without a mail server.
@@ -11,8 +11,8 @@ through SMTP2GO or any SMTP server, failing over between them, and testing all o
   the login or rejects the email.
 - **Two sets of jars.** The unsuffixed artifacts are for Java 21 and newer; the `-java8` twins are for Java 8 to 20.
   Both have the same API.
-- **Released:** mailroom, mailroom-smtp2go and mailroom-smtp 0.1.0. Every example below compiles and runs against
-  them on Java 8 and Java 21.
+- **Released:** mailroom and mailroom-smtp2go 0.1.0, and mailroom-smtp 0.2.0. Every example below compiles and runs
+  against them on Java 8 and Java 21.
 
 ---
 
@@ -49,7 +49,7 @@ through SMTP2GO or any SMTP server, failing over between them, and testing all o
 ## Which artifacts
 
 Add the transports you send through. Each one brings `mailroom-core` with it. Add `mailroom-test` for your tests.
-The group id is `io.primelogiclab.mailroom` and the version is `0.1.0`.
+The group id is `io.primelogiclab.mailroom`. The versions are `0.2.0` for mailroom-smtp and `0.1.0` for the others.
 
 | You want | Java 21+ | Java 8 to 20 | It also brings |
 | --- | --- | --- | --- |
@@ -83,7 +83,7 @@ Maven:
     <dependency>
         <groupId>io.primelogiclab.mailroom</groupId>
         <artifactId>mailroom-smtp</artifactId>          <!-- or mailroom-smtp-java8 -->
-        <version>0.1.0</version>
+        <version>0.2.0</version>
     </dependency>
     <dependency>
         <groupId>io.primelogiclab.mailroom</groupId>
@@ -108,7 +108,7 @@ repositories {
 }
 
 dependencies {
-    implementation("io.primelogiclab.mailroom:mailroom-smtp:0.1.0")      // or mailroom-smtp-java8
+    implementation("io.primelogiclab.mailroom:mailroom-smtp:0.2.0")      // or mailroom-smtp-java8
     implementation("io.primelogiclab.mailroom:mailroom-smtp2go:0.1.0")   // or mailroom-smtp2go-java8
     testImplementation("io.primelogiclab.mailroom:mailroom-test:0.1.0")  // or mailroom-test-java8
 }
@@ -240,8 +240,8 @@ Email receipt = Email.builder()
 - **Tags and metadata.** These are labels for your own tracking. Tags and metadata keys are 1 to 64 characters from
   `A-Z a-z 0-9 _ -`. Both transports carry them as the headers `X-Mailroom-Tags: order, receipt` and
   `X-Mailroom-Metadata: {"order_id":"1042"}`, which must fit on one line (998 characters).
-- **Not used yet.** The builder also takes `idempotencyKey(...)` and `sendAt(Instant)`, but neither 0.1.0 transport
-  uses them.
+- **Not used yet.** The builder also takes `idempotencyKey(...)` and `sendAt(Instant)`, but neither transport
+  uses them yet.
   - An idempotency key is accepted and ignored.
   - An email with `sendAt` needs a transport that can schedule, so with these two `send` throws
     `NoEligibleTransportException` ("doesn't support scheduling").
@@ -402,28 +402,23 @@ try (SmtpTransport smtp = SmtpTransport.builder()
 - After `messages-per-connection` messages, the transport opens a new connection.
 - If the connection or the login fails, every remaining email fails the same way.
 
-**Errors in 0.1.0.** mailroom-smtp 0.1.0 sorts failures by when they happen, not by the server's reply code:
-
-- a refused login is `AUTHENTICATION`;
-- anything before the connection is up is `UNAVAILABLE`;
-- anything after it is `UNKNOWN_OUTCOME`.
-
-So a refused recipient or any other 5xx stops the send rather than failing over.
-
-**Coming in 0.2.0.** mailroom-smtp 0.2.0 maps each SMTP reply to its kind. It is on `main` and not released yet:
+**Errors.** Each SMTP reply maps to its kind:
 
 | The server answers | Kind |
 | --- | --- |
-| 535, 534, 538 or another 5xx to the login; 530 | `AUTHENTICATION` |
+| 535, 534, 538 or another 5xx to the login; 530 (a login is required); or the password can't be read | `AUTHENTICATION` |
 | A 4xx with enhanced code 4.7.28, or text about a rate limit | `RATE_LIMITED` |
-| Any other 4xx, such as 421 or 451 | `UNAVAILABLE` |
+| Any other 4xx, such as 421 or 451, and 454 to the login | `UNAVAILABLE` |
 | A 5xx about the email itself: 552, x.3.4, x.2.3, x.6.x, x.1.3, 501 to `MAIL` or `RCPT` | `INVALID_MESSAGE` |
-| Any other 5xx, such as an unknown recipient (5.1.1) or a refused relay | `REJECTED` |
-| No reply, before the end-of-data dot | `UNAVAILABLE` |
+| Any other 5xx, such as an unknown recipient (5.1.1), a refused sender or relay, or spam (5.7.x) | `REJECTED` |
+| No reply, before the end-of-data dot: refused, timed out, TLS failed, no `STARTTLS`, connection lost | `UNAVAILABLE` |
 | No reply, after the dot | `UNKNOWN_OUTCOME` |
 
-`providerCode()` will then hold the enhanced status code, such as `5.1.1`. The server's reply text, which can quote
-addresses, is never kept.
+`statusCode()` holds the reply code, and `providerCode()` the enhanced status code, such as `5.1.1`. The server's
+reply text, which can quote addresses, is never kept. SMTP has no `Retry-After`, so a rate limit always fails over.
+
+mailroom-smtp 0.1.0 sorted failures only by when they happened, so a refused recipient or any other 5xx was
+`UNKNOWN_OUTCOME` and stopped the send. Use 0.2.0.
 
 **Virtual threads.** On Java 21 to 23, Angus Mail holds a lock while it talks to the server, so a send on a virtual
 thread keeps its carrier thread busy until it finishes. From Java 24 it doesn't. This matters only if you send a lot
@@ -699,10 +694,10 @@ Log lines never contain a full address (they're masked), a subject, a body, a he
 error text.
 
 Angus Mail, under mailroom-smtp, logs the whole SMTP conversation at `FINE` and below, addresses and message
-included. So the transport pins the `org.eclipse.angus.mail` and `jakarta.mail` loggers to `INFO`, as long as you
-haven't set their levels. That way a debug level set for everything doesn't show the conversation. If you set them
-to `FINE` yourself, they stay there, with one warning, and the login is still never logged. From 0.2.0, the same
-goes for `io.primelogiclab.mailroom.smtp.internal`.
+included, and logs the transport's own part of it under `io.primelogiclab.mailroom.smtp.internal`. So the transport
+pins the `org.eclipse.angus.mail`, `jakarta.mail` and `io.primelogiclab.mailroom.smtp.internal` loggers to `INFO`, as
+long as you haven't set their levels. That way a debug level set for everything doesn't show the conversation. If
+you set them to `FINE` yourself, they stay there, with one warning, and the login is still never logged.
 
 **Metrics.** For metrics or tracing, add a `MailroomListener` and override only the events you need:
 
@@ -860,11 +855,10 @@ transport.
 | --- | --- | --- |
 | mailroom (`mailroom-core`, `mailroom-test`) | 0.1.0 | Java 21+ ; `-java8` set: Java 8 |
 | mailroom-smtp2go | 0.1.0 | The same, on mailroom 0.1.x |
-| mailroom-smtp | 0.1.0 | The same, on mailroom 0.1.x, with Jakarta Mail API 2.1.5 and Angus Mail 2.0.5 |
+| mailroom-smtp | 0.2.0 | The same, on mailroom 0.1.x, with Jakarta Mail API 2.1.5 and Angus Mail 2.0.5 |
 
-Not in 0.1.0:
+Not there yet:
 
-- per-reply SMTP error mapping, which is on mailroom-smtp's `main` for 0.2.0 (see [SMTP](#smtp));
 - a batch method on `Mailroom`;
 - remembering that a transport is down between sends.
 
